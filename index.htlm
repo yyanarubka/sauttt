@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="uk" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGITAL HUMAN LAB — Технології створення реалістичних персонажів</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-color: #FFF3F7;
+      --text-main: #2B1220;
+      --text-muted: #784C63;
+      --panel-bg: rgba(255, 255, 255, 0.85);
+      --card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(255, 232, 241, 0.93));
+      --border-color: rgba(236, 72, 153, 0.2);
+      --grid-line: rgba(236, 72, 153, 0.065);
+      --canvas-bg: #FFEBF2;
+      --accent-primary: #DB2777;
+      --accent-secondary: #F43F5E;
+    }
+
+    html.dark {
+      --bg-color: #14080F;
+      --text-main: #FDF2F8;
+      --text-muted: #D4A1BC;
+      --panel-bg: rgba(34, 14, 26, 0.8);
+      --card-bg: linear-gradient(145deg, rgba(46, 18, 35, 0.92), rgba(23, 9, 17, 0.96));
+      --border-color: rgba(244, 114, 182, 0.24);
+      --grid-line: rgba(244, 114, 182, 0.055);
+      --canvas-bg: #1D0B15;
+      --accent-primary: #F472B6;
+      --accent-secondary: #FB7185;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .bg-grid-pattern {
+      background-size: 44px 44px;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      animation: gridDrift 24s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      0% { background-position: 0 0, 0 0; }
+      100% { background-position: 44px 44px, 44px 44px; }
+    }
+
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 60;
+      background: linear-gradient(90deg, #EC4899, #F43F5E, #FF85B3);
+      transition: width 0.1s linear;
+    }
+
+    .typewriter-text::after {
+      content: '▍';
+      display: inline-block;
+      margin-left: 3px;
+      color: var(--accent-primary);
+      animation: caretBlink 0.75s infinite;
+    }
+
+    .typewriter-text.typed-done::after {
+      content: none;
+    }
+
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(22px, -18px) scale(1.07); }
+    }
+
+    .blob-float {
+      animation: floatSlow 8s ease-in-out infinite;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 26s linear infinite;
+    }
+
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.85; }
+      70% { transform: scale(1.8); opacity: 0; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .mocap-dot {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-primary);
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0.35;
+    }
+
+    .mocap-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-secondary);
+      animation: pulseRing 2.6s infinite;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 20px 40px -15px rgba(219, 39, 119, 0.14);
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(236, 72, 153, 0.65);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px -10px rgba(236, 72, 153, 0.26);
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .canvas-box {
+      background-color: var(--canvas-bg);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(236, 72, 153, 0.22);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #EC4899;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.7);
+      border: 2px solid #FFFFFF;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="bg-grid-pattern antialiased selection:bg-pink-500 selection:text-white">
+
+  <div id="mocap-layer" aria-hidden="true"></div>
+  <div id="scroll-progress"></div>
+
+  <!-- 1. Навігаційна панель -->
+  <header class="fixed top-0 inset-x-0 z-50 glass-panel border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#hero" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 to-rose-400 flex items-center justify-center text-white font-mono font-bold text-sm shadow-md shadow-pink-500/30 group-hover:rotate-6 transition-transform">
+          DH
+        </div>
+        <span class="font-display font-bold tracking-wider text-base sm:text-lg group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
+          DIGITAL HUMAN <span class="text-pink-600 dark:text-pink-400 font-mono text-xs px-1.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/30">LAB</span>
+        </span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-medium muted-text">
+        <a href="#pipeline" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Етапи створення</a>
+        <a href="#shader-lab" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Шейдери та Міміка</a>
+        <a href="#technologies" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Технології</a>
+        <a href="#evolution" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Еволюція</a>
+        <a href="#uncanny-valley" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Моторошна долина</a>
+        <a href="#case-studies" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Приклади</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button id="theme-toggle" aria-label="Змінити тему" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-pink-500/10 hover:bg-pink-500/20 border border-pink-500/30 text-xs font-mono font-semibold text-pink-700 dark:text-pink-300 transition-all cursor-pointer">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-label">Темний тон</span>
+        </button>
+
+        <button id="mobile-menu-btn" aria-label="Меню" class="lg:hidden p-2 rounded-lg muted-text hover:text-pink-600 hover:bg-pink-500/10">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Постійна біжуча телеметрія -->
+    <div class="border-t border-pink-500/15 bg-pink-500/5 overflow-hidden py-1.5 text-[11px] font-mono text-pink-700 dark:text-pink-300">
+      <div class="animate-marquee gap-8">
+        <span class="flex items-center gap-6">
+          <span>● MOCAP STREAM: 120 HZ</span>
+          <span>● FACS BLENDSHAPES: 812 ACTIVE</span>
+          <span>● SUBSURFACE SCATTERING: BURLEY PROFILE</span>
+          <span>● STRAND HAIR GROOM: 104,500 FIBERS</span>
+          <span>● RAY TRACING: REALTIME PATHS</span>
+          <span>● UV DENSITY: 8K UDIM TILES</span>
+        </span>
+        <span class="flex items-center gap-6" aria-hidden="true">
+          <span>● MOCAP STREAM: 120 HZ</span>
+          <span>● FACS BLENDSHAPES: 812 ACTIVE</span>
+          <span>● SUBSURFACE SCATTERING: BURLEY PROFILE</span>
+          <span>● STRAND HAIR GROOM: 104,500 FIBERS</span>
+          <span>● RAY TRACING: REALTIME PATHS</span>
+          <span>● UV DENSITY: 8K UDIM TILES</span>
+        </span>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden glass-panel border-t px-4 pt-3 pb-5 space-y-2.5 text-sm">
+      <a href="#pipeline" class="block py-1.5 muted-text hover:text-pink-600">Етапи створення</a>
+      <a href="#shader-lab" class="block py-1.5 muted-text hover:text-pink-600">Шейдери та Міміка</a>
+      <a href="#technologies" class="block py-1.5 muted-text hover:text-pink-600">Технології</a>
+      <a href="#evolution" class="block py-1.5 muted-text hover:text-pink-600">Еволюція</a>
+      <a href="#uncanny-valley" class="block py-1.5 muted-text hover:text-pink-600">Моторошна долина</a>
+      <a href="#case-studies" class="block py-1.5 muted-text hover:text-pink-600">Приклади</a>
+    </div>
+  </header>
+
+  <!-- 2. Головний екран -->
+  <section id="hero" class="relative pt-28 pb-16 lg:pt-36 lg:pb-24 min-h-screen flex items-center overflow-hidden">
+    <div class="blob-float absolute top-1/4 -left-32 w-96 h-96 bg-pink-400/20 rounded-full blur-[130px] pointer-events-none"></div>
+    <div class="blob-float absolute bottom-10 -right-32 w-96 h-96 bg-rose-400/20 rounded-full blur-[130px] pointer-events-none" style="animation-delay: -4s;"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+
+        <div class="lg:col-span-6 space-y-6 z-10">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/25 text-xs font-mono text-pink-600 dark:text-pink-400 font-medium">
+              <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+              NEXT-GEN CHARACTER PIPELINE
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-xs font-mono text-rose-700 dark:text-rose-300 font-semibold">
+              <span>Автор: Яна Оліярська, 3КН-26б</span>
+            </div>
+          </div>
+
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.12]">
+            Від полігонів до <br class="hidden sm:inline" />
+            <span data-type="живої душі" data-speed="65" data-immediate="true" class="typewriter-text text-transparent bg-clip-text bg-gradient-to-r from-pink-600 via-rose-500 to-fuchsia-500 dark:from-pink-400 dark:via-rose-400 dark:to-pink-300"></span>: <br class="hidden sm:inline" />
+            <span data-type="цифрові люди" data-speed="55" data-delay="950" data-immediate="true" class="typewriter-text"></span>
+          </h1>
+
+          <p class="muted-text text-base sm:text-lg leading-relaxed max-w-xl">
+            Досліджуйте інженерну магію сучасних відеоігор: як 3D-сканування, підповерхневе розсіювання світла, фізика волосся та захоплення руху перетворюють математичні сітки на фотореалістичних героїв.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <a href="#shader-lab" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-display font-bold text-sm tracking-wide hover:from-pink-600 hover:to-rose-600 hover:scale-[1.02] transition-all shadow-lg shadow-pink-500/30 flex items-center gap-2">
+              <span>Запустити симулятор</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </a>
+            <a href="#pipeline" class="px-6 py-3.5 rounded-xl glass-panel font-medium text-sm hover:border-pink-500/50 transition-all">
+              Перейти до підпунктів
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-6 border-t border-pink-500/15">
+            <div>
+              <div class="font-mono text-xl sm:text-2xl font-bold">120K+</div>
+              <div class="text-xs muted-text mt-0.5">Полігонів на обличчя</div>
+            </div>
+            <div>
+              <div class="font-mono text-xl sm:text-2xl font-bold text-pink-600 dark:text-pink-400">8K PBR</div>
+              <div class="text-xs muted-text mt-0.5">Мікрорельєф пор шкіри</div>
+            </div>
+            <div>
+              <div class="font-mono text-xl sm:text-2xl font-bold text-rose-500 dark:text-rose-400">100K+</div>
+              <div class="text-xs muted-text mt-0.5">Фізичних пасм волосся</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 relative z-10">
+          <div class="glass-panel rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] font-mono muted-text mb-2 px-1">
+              <span class="flex items-center gap-1.5 text-pink-600 dark:text-pink-400 font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-pink-500 animate-ping"></span>
+                FACIAL_TRACKING_MESH.OBJ
+              </span>
+              <span id="hero-coords">ROT: 0.0° / 0.0°</span>
+            </div>
+
+            <div class="relative rounded-xl overflow-hidden canvas-box aspect-[4/3] flex items-center justify-center">
+              <canvas id="hero-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+              <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none text-[11px] font-mono glass-panel px-3 py-1.5 rounded-lg">
+                <span>Наведіть курсор для керування поглядом та сіткою</span>
+                <span class="text-pink-600 dark:text-pink-400 font-bold">60 FPS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Вертикальний Pipeline з боковими підпунктами -->
+  <section id="pipeline" class="py-20 lg:py-28 relative z-10 reveal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mb-10">
+        <div class="font-mono text-xs text-pink-600 dark:text-pink-400 tracking-widest uppercase mb-2 font-semibold">// 01. VERTICAL PIPELINE & SUB-ITEMS</div>
+        <h2 data-type="Етапи народження цифрового персонажа" data-speed="35" class="typewriter-text font-display text-3xl sm:text-4xl font-bold"></h2>
+        <p class="muted-text mt-3 text-base">Обирайте підпункт у списку збоку, щоб переглянути детальну інформацію та ключові параметри кожного етапу.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-4 glass-panel rounded-2xl p-3 space-y-2" id="pipeline-tabs"></div>
+        <div class="lg:col-span-8 glass-panel rounded-2xl p-6 sm:p-8" id="pipeline-content"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Лабораторія шейдерів, світла та міміки -->
+  <section id="shader-lab" class="py-20 lg:py-28 relative z-10 reveal">
+    <div class="blob-float absolute inset-x-0 top-1/2 -translate-y-1/2 h-96 bg-pink-400/15 blur-[140px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="max-w-3xl mb-10">
+        <div class="font-mono text-xs text-rose-500 dark:text-rose-400 tracking-widest uppercase mb-2 font-semibold">// 02. INTERACTIVE SHADER & FACS VIEWPORT</div>
+        <h2 data-type="Лабораторія шейдерів, світла та міміки" data-speed="35" class="typewriter-text font-display text-3xl sm:text-4xl font-bold"></h2>
+        <p class="muted-text mt-3 text-base">Перемикайте режими рендеру та емоції (FACS), щоб побачити, як геометрія, світло та мімічні форми оживляють персонажа.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-pink-500/15 font-mono text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pink-400 animate-pulse" style="animation-delay:0.2s"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 animate-pulse" style="animation-delay:0.4s"></span>
+              <span class="muted-text ml-2">VIEWPORT // <span id="active-shader-label" class="text-pink-600 dark:text-pink-400 font-bold">FINAL PBR + RAY TRACING</span></span>
+            </div>
+            <span id="active-emotion-tag" class="text-rose-500 dark:text-rose-400 font-bold">EMOTION: NEUTRAL</span>
+          </div>
+
+          <div class="relative rounded-xl overflow-hidden canvas-box aspect-square sm:aspect-[4/3] flex items-center justify-center">
+            <canvas id="shader-canvas" class="w-full h-full block"></canvas>
+            <div id="shader-badge" class="absolute top-3 left-3 px-3 py-1.5 rounded-lg glass-panel text-xs font-mono">
+              Режим: Фінальний рендер з розсіюванням світла
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-pink-500/15 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-mono muted-text">МІМІКА (FACS):</span>
+            <div class="flex flex-wrap gap-1.5" id="emotion-buttons">
+              <button data-emotion="neutral" class="emo-btn active px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-pink-500/20 text-pink-700 dark:text-pink-300 border border-pink-500/40 cursor-pointer">Нейтральний</button>
+              <button data-emotion="smile" class="emo-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold muted-text border border-pink-500/20 hover:border-pink-500/50 cursor-pointer">Усмішка</button>
+              <button data-emotion="surprised" class="emo-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold muted-text border border-pink-500/20 hover:border-pink-500/50 cursor-pointer">Здивування</button>
+              <button data-emotion="focus" class="emo-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold muted-text border border-pink-500/20 hover:border-pink-500/50 cursor-pointer">Зосередженість</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <h3 class="font-display text-xl font-bold">Режим візуалізації (Render Pass)</h3>
+            <div class="grid grid-cols-1 gap-2.5" id="shader-modes">
+              <button data-mode="wireframe" class="shader-mode-btn text-left p-3.5 rounded-xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/60 transition-all cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-sm font-bold">01. Wireframe (Полігональна сітка)</span>
+                  <span class="text-xs font-mono text-pink-600 dark:text-pink-400">TOPOLOGY</span>
+                </div>
+                <p class="text-xs muted-text mt-1">Каркас із трикутників та квадів, що визначає геометрію обличчя.</p>
+              </button>
+
+              <button data-mode="clay" class="shader-mode-btn text-left p-3.5 rounded-xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/60 transition-all cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-sm font-bold">02. Clay Sculpt (Глиняний рендер)</span>
+                  <span class="text-xs font-mono muted-text">NORMALS</span>
+                </div>
+                <p class="text-xs muted-text mt-1">Матова модель без кольору — перевірка анатомії, складок і нормалей.</p>
+              </button>
+
+              <button data-mode="sss" class="shader-mode-btn text-left p-3.5 rounded-xl border border-pink-500/20 bg-pink-500/5 hover:border-pink-500/60 transition-all cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-sm font-bold">03. Subsurface Scattering (SSS)</span>
+                  <span class="text-xs font-mono text-rose-500 dark:text-rose-400">TRANSLUCENCY</span>
+                </div>
+                <p class="text-xs muted-text mt-1">Проникнення світла під шкіру (вуха, ніс, губи) для усунення «пластикового» ефекту.</p>
+              </button>
+
+              <button data-mode="pbr" class="shader-mode-btn active text-left p-3.5 rounded-xl border border-pink-500 bg-pink-500/15 transition-all cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-sm font-bold text-pink-600 dark:text-pink-300">04. Final PBR + Ray Tracing</span>
+                  <span class="text-xs font-mono text-fuchsia-600 dark:text-pink-400">PHOTOREAL</span>
+                </div>
+                <p class="text-xs muted-text mt-1">Поєднання Albedo, мікропор, жирного блиску (Roughness) та живих очей.</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-5 pt-4 border-t border-pink-500/15">
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-2">
+                <span class="muted-text">КУТ ДЖЕРЕЛА СВІТЛА (KEY LIGHT)</span>
+                <span id="light-angle-val" class="text-pink-600 dark:text-pink-400 font-bold">35°</span>
+              </div>
+              <input type="range" id="light-angle" min="-80" max="80" value="35" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-2">
+                <span class="muted-text">ДЕТАЛІЗАЦІЯ ПОР ШКІРИ (MICRO-NORMAL)</span>
+                <span id="pore-detail-val" class="text-rose-500 dark:text-rose-400 font-bold">85%</span>
+              </div>
+              <input type="range" id="pore-detail" min="0" max="100" value="85" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Ключові технології індустрії -->
+  <section id="technologies" class="py-20 lg:py-28 relative z-10 reveal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mb-12">
+        <div class="font-mono text-xs text-pink-600 dark:text-pink-400 tracking-widest uppercase mb-2 font-semibold">// 03. CORE TECH STACK</div>
+        <h2 data-type="Ключові технології сучасної індустрії" data-speed="35" class="typewriter-text font-display text-3xl sm:text-4xl font-bold"></h2>
+        <p class="muted-text mt-3 text-base">Шість стовпів фотореалізму, які дозволяють ігровим рушіям промальовувати десятки мільйонів деталей 60 разів на секунду.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-600 dark:text-pink-400 mb-5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <h3 class="font-display text-xl font-bold mb-2">4D-сканування та Фотограмметрія</h3>
+            <p class="text-sm muted-text leading-relaxed">
+              Масив із 100+ синхронізованих камер (Light Stage) фіксує обличчя актора під різними кутами освітлення та у динаміці міміки, створюючи карти мікрозморшок з точністю до 0.05 мм.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-pink-500/15 flex items-center justify-between text-xs font-mono muted-text">
+            <span>Стек: RealityCapture / Light Stage</span>
+            <span class="text-pink-600 dark:text-pink-400 font-bold">0.05mm</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h3 class="font-display text-xl font-bold mb-2">MetaHuman та FACS-ригінг</h3>
+            <p class="text-sm muted-text leading-relaxed">
+              Система кодування лицьових рухів (FACS) розбиває міміку на анатомічні групи м'язів (Blendshapes). Це гарантує природний рух щік, повік і губ без спотворення геометрії.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-pink-500/15 flex items-center justify-between text-xs font-mono muted-text">
+            <span>Стек: Unreal MetaHuman / Maya</span>
+            <span class="text-rose-600 dark:text-rose-400 font-bold">800+ Shapes</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-600 dark:text-pink-400 mb-5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            </div>
+            <h3 class="font-display text-xl font-bold mb-2">Subsurface Scattering (SSS)</h3>
+            <p class="text-sm muted-text leading-relaxed">
+              Шкіра людини напівпрозора: фотони проникають у дерму, розсіюються кровоносними судинами й виходять назовні теплим відтінком. Без SSS обличчя виглядає як пластик.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-pink-500/15 flex items-center justify-between text-xs font-mono muted-text">
+            <span>Стек: Separable SSS / Burley</span>
+            <span class="text-fuchsia-600 dark:text-pink-400 font-bold">REALISM KEY</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-600 dark:text-pink-400 mb-5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <h3 class="font-display text-xl font-bold mb-2">Strand-based Hair & Cloth Physics</h3>
+            <p class="text-sm muted-text leading-relaxed">
+              Замість плоских полігональних «карток» волосся тепер симулюється як десятки тисяч окремих волосин із власним заломленням світла (Marschner shader) та колізіями з одягом.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-pink-500/15 flex items-center justify-between text-xs font-mono muted-text">
+            <span>Стек: Groom / Chaos Cloth</span>
+            <span class="text-pink-600 dark:text-pink-400 font-bold">100K Strands</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-600 dark:text-pink-400 mb-5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <h3 class="font-display text-xl font-bold mb-2">Performance Capture (MoCap)</h3>
+            <p class="text-sm muted-text leading-relaxed">
+              Оптичні маркери на костюмі, шоломні камери (HMC) для обличчя та трекінг зіниць дозволяють одночасно записувати рухи тіла, голос і найтонші мікроемоції актора.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-pink-500/15 flex items-center justify-between text-xs font-mono muted-text">
+            <span>Стек: Vicon / Faceware / LiveLink</span>
+            <span class="text-rose-600 dark:text-pink-400 font-bold">120-240 Hz</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-600 dark:text-pink-400 mb-5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <h3 class="font-display text-xl font-bold mb-2">AI-анімація та Neural Rendering</h3>
+            <p class="text-sm muted-text leading-relaxed">
+              Нейромережі генерують реалістичну артикуляцію губ під будь-яку мову озвучення (Audio2Face), а також оптимізують деформацію м'язів у реальному часі без навантаження на CPU.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-pink-500/15 flex items-center justify-between text-xs font-mono muted-text">
+            <span>Стек: Audio2Face / ML Deformer</span>
+            <span class="text-fuchsia-600 dark:text-pink-400 font-bold">AI DRIVEN</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Еволюція графіки персонажів (2004 / 2015 / 2026) -->
+  <section id="evolution" class="py-20 lg:py-28 relative z-10 reveal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <div>
+          <div class="font-mono text-xs text-pink-600 dark:text-pink-400 tracking-widest uppercase mb-2 font-semibold">// 04. EVOLUTION TIMELINE</div>
+          <h2 data-type="Еволюція графіки персонажів" data-speed="35" class="typewriter-text font-display text-3xl sm:text-4xl font-bold"></h2>
+          <p class="muted-text mt-2 text-base">Оберіть епоху, щоб порівняти щільність сітки, шейдери та деталізацію.</p>
+        </div>
+
+        <div class="inline-flex p-1.5 rounded-xl glass-panel self-start" id="era-selector">
+          <button data-era="2004" class="era-btn px-4 py-2 rounded-lg font-mono text-xs font-bold muted-text hover:text-pink-600 dark:hover:text-pink-400 transition-all cursor-pointer">2004 • Low-Poly</button>
+          <button data-era="2015" class="era-btn px-4 py-2 rounded-lg font-mono text-xs font-bold muted-text hover:text-pink-600 dark:hover:text-pink-400 transition-all cursor-pointer">2015 • PBR Era</button>
+          <button data-era="2026" class="era-btn active px-4 py-2 rounded-lg font-mono text-xs font-bold bg-pink-500/20 text-pink-700 dark:text-pink-300 border border-pink-500/40 transition-all cursor-pointer">2026 • Nanite & 4D</button>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-5 flex flex-col items-center">
+            <div class="w-full max-w-sm aspect-square rounded-2xl canvas-box relative overflow-hidden flex items-center justify-center p-4">
+              <canvas id="era-canvas" class="w-full h-full block"></canvas>
+              <div id="era-badge" class="absolute top-3 left-3 px-2.5 py-1 rounded bg-pink-500/15 border border-pink-500/35 font-mono text-[11px] text-pink-700 dark:text-pink-300 font-bold">
+                2026 • 150,000+ TRIS
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-6" id="era-details"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. «Моторошна долина» -->
+  <section id="uncanny-valley" class="py-20 lg:py-28 relative z-10 reveal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <div class="font-mono text-xs text-rose-500 dark:text-rose-400 tracking-widest uppercase font-semibold">// 05. PSYCHOLOGY & PERCEPTION</div>
+            <h2 data-type="Ефект «Моторошної долини»" data-speed="35" class="typewriter-text font-display text-3xl sm:text-4xl font-bold"></h2>
+            <p class="muted-text text-sm sm:text-base leading-relaxed">
+              Коли 3D-персонаж виглядає <strong class="text-pink-600 dark:text-pink-400">майже як справжня людина</strong>, але має ледь помітні дефекти міміки, «мертвий» погляд або неприродну жорсткість шкіри, мозок глядача відчуває тривогу та відторгнення.
+            </p>
+            <p class="muted-text text-sm sm:text-base leading-relaxed">
+              Сучасні студії долають цю долину через мікрорухи очей, вологість рогівки, асиметрію емоцій та точне фізичне освітлення.
+            </p>
+            <div id="valley-info-box" class="p-4 rounded-xl bg-pink-500/10 border border-pink-500/25 text-xs font-mono">
+              <span class="text-pink-600 dark:text-pink-400 font-bold block mb-1">ПІДКАЗКА:</span>
+              Наведіть курсор або натисніть на точки на графіку, щоб дослідити реакцію глядача.
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="canvas-box rounded-2xl p-4 sm:p-6">
+              <svg id="valley-svg" viewBox="0 0 600 320" class="w-full h-auto select-none">
+                <line x1="60" y1="160" x2="570" y2="160" stroke="rgba(236,72,153,0.2)" stroke-dasharray="4 4" />
+                <line x1="60" y1="30" x2="60" y2="280" stroke="rgba(236,72,153,0.35)" stroke-width="1.5" />
+                <line x1="60" y1="280" x2="570" y2="280" stroke="rgba(236,72,153,0.35)" stroke-width="1.5" />
+
+                <text x="14" y="42" fill="#DB2777" font-size="11" font-family="JetBrains Mono" font-weight="bold">+ Емпатія</text>
+                <text x="14" y="275" fill="#E11D48" font-size="11" font-family="JetBrains Mono" font-weight="bold">- Відраза</text>
+                <text x="395" y="305" fill="#8E6A7D" font-size="11" font-family="JetBrains Mono">Схожість на людину →</text>
+
+                <rect x="355" y="30" width="115" height="250" fill="rgba(244, 63, 94, 0.08)" rx="8" />
+                <text x="412" y="50" text-anchor="middle" fill="#E11D48" font-size="10" font-family="JetBrains Mono" font-weight="bold">МОТОРОШНА</text>
+                <text x="412" y="63" text-anchor="middle" fill="#E11D48" font-size="10" font-family="JetBrains Mono" font-weight="bold">ДОЛИНА</text>
+
+                <path d="M 60 160 C 130 155, 170 95, 235 82 C 290 72, 330 65, 355 110 C 385 160, 395 258, 418 258 C 442 258, 460 110, 495 65 C 518 38, 545 36, 560 36"
+                      fill="none" stroke="url(#valleyGrad)" stroke-width="3.5" stroke-linecap="round" />
+
+                <defs>
+                  <linearGradient id="valleyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#EC4899" />
+                    <stop offset="65%" stop-color="#F43F5E" />
+                    <stop offset="100%" stop-color="#D946EF" />
+                  </linearGradient>
+                </defs>
+
+                <g class="valley-point cursor-pointer" data-idx="0">
+                  <circle cx="130" cy="142" r="7" fill="#FFFFFF" stroke="#EC4899" stroke-width="3" />
+                  <text x="130" y="126" text-anchor="middle" fill="currentColor" font-size="11" font-family="Inter">Стилізований 3D</text>
+                </g>
+
+                <g class="valley-point cursor-pointer" data-idx="1">
+                  <circle cx="265" cy="76" r="7" fill="#FFFFFF" stroke="#EC4899" stroke-width="3" />
+                  <text x="265" y="60" text-anchor="middle" fill="currentColor" font-size="11" font-family="Inter">Pixar / Анімація</text>
+                </g>
+
+                <g class="valley-point cursor-pointer" data-idx="2">
+                  <circle cx="418" cy="258" r="8" fill="#F43F5E" stroke="#FFFFFF" stroke-width="2" />
+                  <text x="418" y="275" text-anchor="middle" fill="#E11D48" font-size="11" font-family="JetBrains Mono" font-weight="bold">«Скляний погляд»</text>
+                </g>
+
+                <g class="valley-point cursor-pointer" data-idx="3">
+                  <circle cx="525" cy="38" r="8" fill="#D946EF" stroke="#FFFFFF" stroke-width="2.5" />
+                  <text x="520" y="22" text-anchor="middle" fill="#C026D3" font-size="11" font-family="JetBrains Mono" font-weight="bold">Next-Gen AAA</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Приклади з інтерактивним переглядом за кліком -->
+  <section id="case-studies" class="py-20 lg:py-28 relative z-10 reveal">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mb-12">
+        <div class="font-mono text-xs text-pink-600 dark:text-pink-400 tracking-widest uppercase mb-2 font-semibold">// 06. INTERACTIVE CASE PREVIEWS</div>
+        <h2 data-type="Проривні приклади в іграх та кіно" data-speed="35" class="typewriter-text font-display text-3xl sm:text-4xl font-bold"></h2>
+        <p class="muted-text mt-3 text-base">Натисніть на будь-який приклад, щоб відкрити візуальний перегляд та побачити, як працює його ключова технологія.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="case-cards-grid">
+        <button type="button" data-case="hellblade" class="case-card-btn glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5 text-left cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/30 font-mono text-xs text-pink-700 dark:text-pink-300 font-bold">2017 / 2024 • NINJA THEORY</span>
+              <span class="font-mono text-xs text-pink-600 dark:text-pink-400 font-bold group-hover:translate-x-1 transition-transform">Переглянути →</span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl font-bold group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">Senua's Saga: Hellblade II</h3>
+            <p class="text-sm muted-text leading-relaxed mt-2">
+              Еталон живої акторської гри в реальному часі: 4D-сканування міміки, мікрозморшки на основі руху м'язів та повний MetaHuman-пайплайн.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-4 border-t border-pink-500/15 text-xs font-mono">
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Головна фішка</span>
+              <span class="text-pink-600 dark:text-pink-400 font-bold">4D-скан + Live MoCap</span>
+            </div>
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Деталізація</span>
+              <span class="text-rose-500 dark:text-rose-400 font-bold">Динамічні пори та сльози</span>
+            </div>
+          </div>
+        </button>
+
+        <button type="button" data-case="tlou2" class="case-card-btn glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5 text-left cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 font-mono text-xs text-rose-700 dark:text-rose-300 font-bold">2020 • NAUGHTY DOG</span>
+              <span class="font-mono text-xs text-pink-600 dark:text-pink-400 font-bold group-hover:translate-x-1 transition-transform">Переглянути →</span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl font-bold group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">The Last of Us Part II</h3>
+            <p class="text-sm muted-text leading-relaxed mt-2">
+              Прорив у передачі мікроемоцій, вологості очей та кровотоку шкіри: під час напруги змінюється приплив крові та асиметрія міміки.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-4 border-t border-pink-500/15 text-xs font-mono">
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Головна фішка</span>
+              <span class="text-pink-600 dark:text-pink-400 font-bold">Емоційний кровотік (SSS)</span>
+            </div>
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Деталізація</span>
+              <span class="text-rose-500 dark:text-rose-400 font-bold">Рефракція слізної плівки</span>
+            </div>
+          </div>
+        </button>
+
+        <button type="button" data-case="cyberpunk" class="case-card-btn glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5 text-left cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 font-mono text-xs text-fuchsia-700 dark:text-pink-300 font-bold">2020 • CD PROJEKT RED</span>
+              <span class="font-mono text-xs text-pink-600 dark:text-pink-400 font-bold group-hover:translate-x-1 transition-transform">Переглянути →</span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl font-bold group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">Cyberpunk 2077 (Технологія JALI)</h3>
+            <p class="text-sm muted-text leading-relaxed mt-2">
+              Процедурна фонетична анімація обличчя: автоматично перебудовує роботу щелепи, губ і брів для десятків годин діалогів на 11 мовах.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-4 border-t border-pink-500/15 text-xs font-mono">
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Головна фішка</span>
+              <span class="text-pink-600 dark:text-pink-400 font-bold">Мультимовний Lip-Sync</span>
+            </div>
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Деталізація</span>
+              <span class="text-rose-500 dark:text-rose-400 font-bold">11 мов у реальному часі</span>
+            </div>
+          </div>
+        </button>
+
+        <button type="button" data-case="metahuman" class="case-card-btn glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5 text-left cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/30 font-mono text-xs text-pink-700 dark:text-pink-300 font-bold">2021–2026 • EPIC GAMES</span>
+              <span class="font-mono text-xs text-pink-600 dark:text-pink-400 font-bold group-hover:translate-x-1 transition-transform">Переглянути →</span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl font-bold group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">Екосистема MetaHuman та Live Link</h3>
+            <p class="text-sm muted-text leading-relaxed mt-2">
+              Швидке створення деталізованих персонажів із 8 рівнями LOD, фізичним волоссям (Groom) та записом міміки прямо з камери смартфона.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-4 border-t border-pink-500/15 text-xs font-mono">
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Головна фішка</span>
+              <span class="text-pink-600 dark:text-pink-400 font-bold">Хмарний генератор ригів</span>
+            </div>
+            <div class="p-2.5 rounded-lg canvas-box">
+              <span class="muted-text block">Деталізація</span>
+              <span class="text-rose-500 dark:text-rose-400 font-bold">8 рівнів LOD + Groom</span>
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Модальне вікно перегляду прикладу -->
+  <div id="case-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-3xl w-full p-5 sm:p-7 space-y-5 relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-pink-500/15 pb-4">
+        <div>
+          <span id="modal-case-badge" class="inline-block px-2.5 py-0.5 rounded bg-pink-500/15 border border-pink-500/30 font-mono text-xs text-pink-700 dark:text-pink-300 font-bold mb-1.5"></span>
+          <h3 id="modal-case-title" class="font-display text-2xl sm:text-3xl font-bold"></h3>
+        </div>
+        <button id="close-case-modal" type="button" aria-label="Закрити" class="w-9 h-9 rounded-xl canvas-box flex items-center justify-center font-mono font-bold text-sm hover:border-pink-500 cursor-pointer shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <div class="rounded-xl overflow-hidden canvas-box aspect-[16/9] relative">
+        <canvas id="case-preview-canvas" class="w-full h-full block"></canvas>
+        <div id="modal-case-sim-tag" class="absolute bottom-3 left-3 px-3 py-1 rounded-lg glass-panel font-mono text-[11px] text-pink-700 dark:text-pink-300 font-bold"></div>
+      </div>
+
+      <p id="modal-case-desc" class="text-sm sm:text-base muted-text leading-relaxed"></p>
+
+      <div id="modal-case-highlights" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono"></div>
+    </div>
+  </div>
+
+  <!-- 9. Підвал -->
+  <footer class="border-t border-pink-500/15 py-12 glass-panel mt-12 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono muted-text">
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+        <span class="text-pink-600 dark:text-pink-400 font-bold">DIGITAL HUMAN LAB</span>
+        <span>•</span>
+        <span class="px-2.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/25 text-pink-700 dark:text-pink-300 font-semibold">
+          Автор: Яна Оліярська, 3КН-26б
+        </span>
+        <span>•</span>
+        <span>Практична №2 "вступ до фаху" • 2026</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="#hero" class="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Вгору ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <a id="floating-top-btn" href="#hero" aria-label="Вгору"
+     class="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-gradient-to-tr from-pink-500 to-rose-400 text-white shadow-lg shadow-pink-500/35 flex items-center justify-center font-mono text-base font-bold opacity-0 pointer-events-none translate-y-3 transition-all duration-300 hover:scale-110">
+    ↑
+  </a>
+
+  <script>
+    // Постійно рухомі маркери MoCap по екрану
+    const mocapLayer = document.getElementById('mocap-layer');
+    const dots = [];
+    const DOT_COUNT = 10;
+
+    for (let i = 0; i < DOT_COUNT; i++) {
+      const el = document.createElement('div');
+      el.className = 'mocap-dot';
+      mocapLayer.appendChild(el);
+      dots.push({
+        el,
+        baseX: (i + 0.5) / DOT_COUNT,
+        baseY: 0.18 + ((i * 37) % 68) / 100,
+        phase: i * 0.9,
+        speed: 0.008 + (i % 4) * 0.0025,
+        ampX: 28 + (i % 3) * 16,
+        ampY: 22 + ((i + 1) % 3) * 14
+      });
+    }
+
+    let mocapTick = 0;
+    function updateMocapDots() {
+      mocapTick++;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      for (const d of dots) {
+        const x = d.baseX * vw + Math.sin(mocapTick * d.speed + d.phase) * d.ampX;
+        const y = d.baseY * vh + Math.cos(mocapTick * d.speed * 0.85 + d.phase) * d.ampY;
+        d.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+      requestAnimationFrame(updateMocapDots);
+    }
+    updateMocapDots();
+
+    // Прогрес прокрутки та кнопка «Вгору»
+    const progressBar = document.getElementById('scroll-progress');
+    const floatingTopBtn = document.getElementById('floating-top-btn');
+
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
+      progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+      if (window.scrollY > 420) {
+        floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+        floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
+      } else {
+        floatingTopBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+        floatingTopBtn.classList.remove('opacity-100', 'translate-y-0');
+      }
+    });
+
+    // Друкарський ефект заголовків
+    function typeElement(el) {
+      if (el.dataset.typed === 'true') return;
+      el.dataset.typed = 'true';
+
+      const text = el.getAttribute('data-type') || '';
+      const speed = parseInt(el.getAttribute('data-speed') || '45', 10);
+      const delay = parseInt(el.getAttribute('data-delay') || '0', 10);
+
+      el.textContent = '';
+      let i = 0;
+
+      setTimeout(() => {
+        const timer = setInterval(() => {
+          el.textContent += text.charAt(i);
+          i++;
+          if (i >= text.length) {
+            clearInterval(timer);
+            setTimeout(() => el.classList.add('typed-done'), 350);
+          }
+        }, speed);
+      }, delay);
+    }
+
+    const typeObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          typeElement(entry.target);
+          typeObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.25 });
+
+    document.querySelectorAll('.typewriter-text').forEach(el => {
+      if (el.getAttribute('data-immediate') === 'true') {
+        typeElement(el);
+      } else {
+        typeObserver.observe(el);
+      }
+    });
+
+    // Темна / світла тема
+    const htmlEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeLabel = document.getElementById('theme-label');
+
+    function isDarkMode() {
+      return htmlEl.classList.contains('dark');
+    }
+
+    function updateThemeUI() {
+      if (isDarkMode()) {
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Світлий тон';
+      } else {
+        themeIcon.textContent = '🌙';
+        themeLabel.textContent = 'Темний тон';
+      }
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      htmlEl.classList.toggle('dark');
+      updateThemeUI();
+      renderShaderCanvas();
+      renderEraCanvas(currentEra);
+    });
+
+    updateThemeUI();
+
+    // Мобільне меню
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // Плавна поява секцій
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // Постійно рухома 3D-сітка в Hero
+    const heroCanvas = document.getElementById('hero-canvas');
+    const hCtx = heroCanvas.getContext('2d');
+    const heroCoords = document.getElementById('hero-coords');
+
+    let targetRotX = 0, targetRotY = 0;
+    let currentRotX = 0, currentRotY = 0;
+
+    function resizeHeroCanvas() {
+      const rect = heroCanvas.parentElement.getBoundingClientRect();
+      heroCanvas.width = rect.width * window.devicePixelRatio;
+      heroCanvas.height = rect.height * window.devicePixelRatio;
+      hCtx.setTransform(1, 0, 0, 1, 0, 0);
+      hCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    window.addEventListener('resize', resizeHeroCanvas);
+    resizeHeroCanvas();
+
+    heroCanvas.addEventListener('mousemove', (e) => {
+      const rect = heroCanvas.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      targetRotY = nx * 0.65;
+      targetRotX = -ny * 0.4;
+    });
+
+    heroCanvas.addEventListener('mouseleave', () => {
+      targetRotX = 0;
+      targetRotY = 0;
+    });
+
+    const headVertices = [];
+    const headEdges = [];
+    const rows = 18, cols = 24;
+
+    for (let i = 0; i <= rows; i++) {
+      const v = i / rows;
+      const phi = (v - 0.5) * Math.PI * 0.92;
+      for (let j = 0; j <= cols; j++) {
+        const u = j / cols;
+        const theta = (u - 0.5) * Math.PI * 1.15;
+
+        let x = Math.sin(theta) * Math.cos(phi) * 115;
+        let y = Math.sin(phi) * 145;
+        let z = Math.cos(theta) * Math.cos(phi) * 115;
+
+        if (v > 0.55) {
+          const chinFactor = (v - 0.55) / 0.45;
+          x *= (1 - chinFactor * 0.38);
+          z *= (1 - chinFactor * 0.15);
+        }
+
+        const noseDist = Math.hypot((u - 0.5) * 4.5, (v - 0.53) * 4.0);
+        if (noseDist < 1.0) z += Math.cos(noseDist * Math.PI * 0.5) * 28;
+
+        const eyeLDist = Math.hypot((u - 0.36) * 6.0, (v - 0.42) * 7.0);
+        const eyeRDist = Math.hypot((u - 0.64) * 6.0, (v - 0.42) * 7.0);
+        if (eyeLDist < 1.0) z -= Math.cos(eyeLDist * Math.PI * 0.5) * 12;
+        if (eyeRDist < 1.0) z -= Math.cos(eyeRDist * Math.PI * 0.5) * 12;
+
+        const mouthDist = Math.hypot((u - 0.5) * 4.2, (v - 0.72) * 9.0);
+        if (mouthDist < 1.0) z += Math.cos(mouthDist * Math.PI * 0.5) * 11;
+
+        const isKeyPoint =
+          (Math.abs(u - 0.36) < 0.03 && Math.abs(v - 0.42) < 0.03) ||
+          (Math.abs(u - 0.64) < 0.03 && Math.abs(v - 0.42) < 0.03) ||
+          (Math.abs(u - 0.5) < 0.03 && Math.abs(v - 0.55) < 0.03) ||
+          (Math.abs(u - 0.5) < 0.03 && Math.abs(v - 0.72) < 0.03);
+
+        headVertices.push({ x, y, z, isKeyPoint });
+      }
+    }
+
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const idx = i * (cols + 1) + j;
+        headEdges.push([idx, idx + 1]);
+        headEdges.push([idx, idx + cols + 1]);
+      }
+    }
+
+    let animTime = 0;
+    function animateHero() {
+      animTime += 0.018;
+      const w = heroCanvas.width / window.devicePixelRatio;
+      const h = heroCanvas.height / window.devicePixelRatio;
+      hCtx.clearRect(0, 0, w, h);
+
+      const idleY = Math.sin(animTime * 0.9) * 0.22;
+      const idleX = Math.cos(animTime * 0.6) * 0.08;
+
+      currentRotX += ((targetRotX + idleX) - currentRotX) * 0.08;
+      currentRotY += ((targetRotY + idleY) - currentRotY) * 0.08;
+
+      heroCoords.textContent = `ROT: ${(currentRotX * 57.3).toFixed(1)}° / ${(currentRotY * 57.3).toFixed(1)}°`;
+
+      const cosY = Math.cos(currentRotY);
+      const sinY = Math.sin(currentRotY);
+      const cosX = Math.cos(currentRotX);
+      const sinX = Math.sin(currentRotX);
+
+      const fov = 420;
+      const scale = Math.min(w, h) / 340;
+      const dark = isDarkMode();
+
+      const projected = headVertices.map(v => {
+        const x1 = v.x * cosY - v.z * sinY;
+        const z1 = v.z * cosY + v.x * sinY;
+        const y2 = v.y * cosX - z1 * sinX;
+        const z2 = z1 * cosX + v.y * sinX;
+
+        const pScale = fov / (fov + z2 + 120);
+        return {
+          px: w / 2 + x1 * pScale * scale,
+          py: h / 2 + y2 * pScale * scale,
+          pz: z2,
+          isKeyPoint: v.isKeyPoint
+        };
+      });
+
+      hCtx.lineWidth = 1;
+      for (const [a, b] of headEdges) {
+        const p1 = projected[a];
+        const p2 = projected[b];
+        const depthAlpha = Math.max(0.12, Math.min(0.68, (p1.pz + 120) / 240));
+        hCtx.strokeStyle = dark
+          ? `rgba(244, 114, 182, ${depthAlpha})`
+          : `rgba(219, 39, 119, ${depthAlpha})`;
+        hCtx.beginPath();
+        hCtx.moveTo(p1.px, p1.py);
+        hCtx.lineTo(p2.px, p2.py);
+        hCtx.stroke();
+      }
+
+      for (const p of projected) {
+        if (p.isKeyPoint && p.pz > -20) {
+          hCtx.fillStyle = dark ? '#FB7185' : '#E11D48';
+          hCtx.beginPath();
+          hCtx.arc(p.px, p.py, 3.6, 0, Math.PI * 2);
+          hCtx.fill();
+
+          hCtx.strokeStyle = dark ? 'rgba(251, 113, 133, 0.45)' : 'rgba(225, 29, 72, 0.35)';
+          hCtx.lineWidth = 1.5;
+          hCtx.beginPath();
+          hCtx.arc(p.px, p.py, 7 + Math.sin(animTime * 4) * 1.5, 0, Math.PI * 2);
+          hCtx.stroke();
+        }
+      }
+
+      requestAnimationFrame(animateHero);
+    }
+    animateHero();
+
+    // Підпункти Pipeline
+    const pipelineSteps = [
+      {
+        step: '01',
+        shortTitle: 'Скульптинг та 4D-скан',
+        title: '3D-сканування та скульптінг високої деталізації',
+        desc: 'Робота починається зі створення високополігональної моделі (до десятків мільйонів полігонів). У кіно та ААА-іграх обличчя акторів сканують у світлових сферах (Light Stage), а потім допрацьовують вручну у ZBrush, додаючи пори, зморшки та анатомічну асиметрію.',
+        bullets: [
+          'Фіксація міміки та мікрорельєфу з точністю до 0.05 мм',
+          'Анатомічна проробка м’язів, повік, губ та вушних раковин',
+          'Створення базових карт висоти та мікрозморшок'
+        ],
+        tools: ['ZBrush', 'RealityCapture', '3D Scan Store'],
+        metric: '25M+ полігонів у Sculpt-моделі'
+      },
+      {
+        step: '02',
+        shortTitle: 'Ретопологія та UV',
+        title: 'Ретопологія та UV-розгортка',
+        desc: 'Модель із 25 мільйонів полігонів неможливо плавно анімувати в реальному часі. Художники створюють поверх неї оптимізовану сітку з правильних чотирикутників (Quads), петлі яких повторюють м’язи навколо очей, рота та брів.',
+        bullets: [
+          'Рівномірна щільність сітки без зайвих «артефактів»',
+          'Правильні edge-loops для деформацій під час усмішки чи мовлення',
+          'Оптимальна UV-розгортка для передачі текстур'
+        ],
+        tools: ['Maya', 'TopoGun', 'RizomUV'],
+        metric: '80K–150K трикутників (Game-Ready)'
+      },
+      {
+        step: '03',
+        shortTitle: 'PBR та Текстури',
+        title: 'PBR-текстурування та карти мікрорельєфу',
+        desc: 'На оптимізовану модель запікаються деталі зі скульпту (Normal Map, Displacement). Додаються карти кольору (Albedo), шорсткості (Roughness) та підповерхневого розсіювання, щоб шкіра реагувала на світло як справжня.',
+        bullets: [
+          'Розділення жирних ділянок (Roughness) і матових зон',
+          'Теплий відтінок просвічування світла крізь шкіру (SSS)',
+          'Багатошарові текстури високої роздільної здатності'
+        ],
+        tools: ['Substance 3D Painter', 'Mari', 'Unreal Engine 5'],
+        metric: '4K–8K UDIM текстурні набори'
+      },
+      {
+        step: '04',
+        shortTitle: 'Ригінг та FACS',
+        title: 'Анатомічний ригінг та система міміки FACS',
+        desc: 'Персонажу будують скелет і сотні коригувальних форм (Blendshapes / Corrective Shapes) за стандартом FACS. Кожен м’яз обличчя може скорочуватися незалежно, формуючи складні та правдоподібні емоції.',
+        bullets: [
+          'Контроль руху повік, брів, щік, щелепи та язика',
+          'Корекція перетинів геометрії при крайніх емоціях',
+          'Швидкий перенос анімації між різними персонажами'
+        ],
+        tools: ['Maya', 'MetaHuman Creator', 'Ziva VFX'],
+        metric: '500–800+ мімічних контролерів'
+      },
+      {
+        step: '05',
+        shortTitle: 'MoCap та Фізика',
+        title: 'Performance Capture та симуляція волосся/одягу',
+        desc: 'Актор грає сцену в костюмі з датчиками та шоломом із камерою, що знімає міміку. Отримані дані переносяться на персонажа, а фізичні рушії симулюють пасма волосся та складки тканини в реальному часі.',
+        bullets: [
+          'Синхронний запис міміки, рухів тіла та голосу',
+          'Фізика окремих пасм волосся з колізіями з плечима',
+          'Адаптація артикуляції та емоцій у рушії'
+        ],
+        tools: ['Vicon Shogun', 'Live Link Face', 'Chaos Physics'],
+        metric: '120–240 FPS захоплення руху'
+      }
+    ];
+
+    const tabsContainer = document.getElementById('pipeline-tabs');
+    const contentContainer = document.getElementById('pipeline-content');
+    let activeStepIndex = 0;
+
+    function renderPipeline() {
+      tabsContainer.innerHTML = pipelineSteps.map((s, idx) => {
+        const isActive = idx === activeStepIndex;
+        return `
+          <button data-step="${idx}" class="pipeline-tab w-full p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            isActive
+              ? 'bg-pink-500/15 border-pink-500 shadow-md shadow-pink-500/15'
+              : 'border-transparent hover:bg-pink-500/5 hover:border-pink-500/30'
+          }">
+            <div class="min-w-0">
+              <div class="font-mono text-[11px] ${isActive ? 'text-pink-600 dark:text-pink-400 font-bold' : 'muted-text'}">ПІДПУНКТ ${s.step}</div>
+              <div class="font-display font-bold text-sm mt-0.5 truncate">${s.shortTitle}</div>
+            </div>
+            <span class="font-mono text-xs ${isActive ? 'text-pink-600 dark:text-pink-400 font-bold' : 'muted-text'}">→</span>
+          </button>
+        `;
+      }).join('');
+
+      const item = pipelineSteps[activeStepIndex];
+      contentContainer.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-pink-500/15">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/30 font-mono text-xs text-pink-700 dark:text-pink-300 font-bold">
+              <span>ЕТАП ${item.step} / 05</span>
+              <span>•</span>
+              <span>${item.metric}</span>
+            </div>
+            <span class="font-mono text-xs muted-text">АКТИВНИЙ ПІДПУНКТ</span>
+          </div>
+
+          <div>
+            <h3 class="font-display text-2xl sm:text-3xl font-bold">${item.title}</h3>
+            <p class="muted-text text-sm sm:text-base leading-relaxed mt-3">${item.desc}</p>
+          </div>
+
+          <div class="p-4 rounded-xl canvas-box space-y-2">
+            <div class="text-xs font-mono text-pink-600 dark:text-pink-400 font-bold uppercase">Ключові акценти етапу:</div>
+            <ul class="space-y-1.5 text-sm muted-text">
+              ${item.bullets.map(b => `<li class="flex items-start gap-2"><span class="text-pink-500 font-bold">•</span><span>${b}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <div class="text-xs font-mono muted-text uppercase mb-2">Типові інструменти:</div>
+            <div class="flex flex-wrap gap-2">
+              ${item.tools.map(t => `<span class="px-3 py-1 rounded-lg canvas-box font-mono text-xs text-pink-700 dark:text-pink-300 font-medium">${t}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('.pipeline-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeStepIndex = parseInt(btn.getAttribute('data-step'), 10);
+          renderPipeline();
+        });
+      });
+    }
+
+    renderPipeline();
+
+    // Симулятор шейдерів та міміки FACS
+    const shaderCanvas = document.getElementById('shader-canvas');
+    const sCtx = shaderCanvas.getContext('2d');
+    const lightAngleInput = document.getElementById('light-angle');
+    const poreDetailInput = document.getElementById('pore-detail');
+    const lightAngleVal = document.getElementById('light-angle-val');
+    const poreDetailVal = document.getElementById('pore-detail-val');
+    const activeShaderLabel = document.getElementById('active-shader-label');
+    const activeEmotionTag = document.getElementById('active-emotion-tag');
+    const shaderBadge = document.getElementById('shader-badge');
+
+    let currentShaderMode = 'pbr';
+    let currentEmotion = 'neutral';
+
+    const shaderMeta = {
+      wireframe: { label: 'WIREFRAME TOPOLOGY', badge: 'Режим: Полігональна сітка (Wireframe)' },
+      clay: { label: 'CLAY SCULPT PASS', badge: 'Режим: Глиняний рендер без текстур (Clay)' },
+      sss: { label: 'SUBSURFACE SCATTERING (SSS)', badge: 'Режим: Підповерхневе розсіювання світла' },
+      pbr: { label: 'FINAL PBR + RAY TRACING', badge: 'Режим: Фінальний рендер з розсіюванням світла' }
+    };
+
+    const emotionMeta = {
+      neutral: { tag: 'EMOTION: NEUTRAL', browLift: 0, browTilt: 0, eyeScale: 1, mouthCurve: 0, mouthOpen: 0 },
+      smile: { tag: 'EMOTION: SMILE', browLift: -2, browTilt: 0.08, eyeScale: 0.86, mouthCurve: 11, mouthOpen: 3 },
+      surprised: { tag: 'EMOTION: SURPRISED', browLift: -8, browTilt: -0.06, eyeScale: 1.25, mouthCurve: -2, mouthOpen: 8 },
+      focus: { tag: 'EMOTION: FOCUS', browLift: 4, browTilt: -0.14, eyeScale: 0.88, mouthCurve: -2, mouthOpen: 0 }
+    };
+
+    document.querySelectorAll('.shader-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.shader-mode-btn').forEach(b => {
+          b.classList.remove('active', 'border-pink-500', 'bg-pink-500/15');
+          b.classList.add('border-pink-500/20', 'bg-pink-500/5');
+        });
+        btn.classList.add('active', 'border-pink-500', 'bg-pink-500/15');
+        btn.classList.remove('border-pink-500/20', 'bg-pink-500/5');
+
+        currentShaderMode = btn.getAttribute('data-mode');
+        activeShaderLabel.textContent = shaderMeta[currentShaderMode].label;
+        shaderBadge.textContent = shaderMeta[currentShaderMode].badge;
+        renderShaderCanvas();
+      });
+    });
+
+    document.querySelectorAll('.emo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.emo-btn').forEach(b => {
+          b.classList.remove('active', 'bg-pink-500/20', 'text-pink-700', 'dark:text-pink-300', 'border', 'border-pink-500/40');
+          b.classList.add('muted-text');
+        });
+        btn.classList.add('active', 'bg-pink-500/20', 'text-pink-700', 'dark:text-pink-300', 'border', 'border-pink-500/40');
+        btn.classList.remove('muted-text');
+
+        currentEmotion = btn.getAttribute('data-emotion');
+        activeEmotionTag.textContent = emotionMeta[currentEmotion].tag;
+        renderShaderCanvas();
+      });
+    });
+
+    lightAngleInput.addEventListener('input', () => {
+      lightAngleVal.textContent = `${lightAngleInput.value}°`;
+      renderShaderCanvas();
+    });
+
+    poreDetailInput.addEventListener('input', () => {
+      poreDetailVal.textContent = `${poreDetailInput.value}%`;
+      renderShaderCanvas();
+    });
+
+    function resizeShaderCanvas() {
+      const rect = shaderCanvas.parentElement.getBoundingClientRect();
+      shaderCanvas.width = rect.width * window.devicePixelRatio;
+      shaderCanvas.height = rect.height * window.devicePixelRatio;
+      sCtx.setTransform(1, 0, 0, 1, 0, 0);
+      sCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      renderShaderCanvas();
+    }
+    window.addEventListener('resize', resizeShaderCanvas);
+
+    function renderShaderCanvas() {
+      const w = shaderCanvas.width / window.devicePixelRatio;
+      const h = shaderCanvas.height / window.devicePixelRatio;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = Math.min(w, h) * 0.34;
+      const dark = isDarkMode();
+
+      const angleRad = (parseFloat(lightAngleInput.value) * Math.PI) / 180;
+      const poreStrength = parseFloat(poreDetailInput.value) / 100;
+      const emo = emotionMeta[currentEmotion];
+
+      const lightX = cx + Math.sin(angleRad) * r * 1.15;
+      const lightY = cy - r * 0.5;
+
+      sCtx.clearRect(0, 0, w, h);
+
+      const bgGrad = sCtx.createRadialGradient(lightX, lightY, 10, cx, cy, w * 0.75);
+      if (dark) {
+        bgGrad.addColorStop(0, currentShaderMode === 'sss' ? '#431126' : '#2D1524');
+        bgGrad.addColorStop(1, '#14080F');
+      } else {
+        bgGrad.addColorStop(0, currentShaderMode === 'sss' ? '#FFE4EC' : '#FFFFFF');
+        bgGrad.addColorStop(1, '#FCE7F3');
+      }
+      sCtx.fillStyle = bgGrad;
+      sCtx.fillRect(0, 0, w, h);
+
+      sCtx.strokeStyle = dark ? 'rgba(244, 114, 182, 0.35)' : 'rgba(219, 39, 119, 0.3)';
+      sCtx.setLineDash([4, 4]);
+      sCtx.beginPath();
+      sCtx.moveTo(lightX, lightY);
+      sCtx.lineTo(cx, cy);
+      sCtx.stroke();
+      sCtx.setLineDash([]);
+
+      sCtx.fillStyle = '#EC4899';
+      sCtx.beginPath();
+      sCtx.arc(lightX, lightY, 6, 0, Math.PI * 2);
+      sCtx.fill();
+
+      sCtx.save();
+
+      function drawHeadSilhouette() {
+        sCtx.beginPath();
+        sCtx.moveTo(cx, cy - r * 1.15);
+        sCtx.bezierCurveTo(cx + r * 0.9, cy - r * 1.15, cx + r * 0.88, cy + r * 0.25, cx + r * 0.5, cy + r * 0.85);
+        sCtx.quadraticCurveTo(cx, cy + r * 1.2, cx - r * 0.5, cy + r * 0.85);
+        sCtx.bezierCurveTo(cx - r * 0.88, cy + r * 0.25, cx - r * 0.9, cy - r * 1.15, cx, cy - r * 1.15);
+        sCtx.closePath();
+      }
+
+      if (currentShaderMode === 'wireframe') {
+        drawHeadSilhouette();
+        sCtx.strokeStyle = dark ? '#F472B6' : '#DB2777';
+        sCtx.lineWidth = 1.8;
+        sCtx.stroke();
+        sCtx.clip();
+
+        const step = r * 0.16;
+        sCtx.strokeStyle = dark ? 'rgba(244, 114, 182, 0.35)' : 'rgba(219, 39, 119, 0.28)';
+        sCtx.lineWidth = 1;
+
+        for (let y = cy - r * 1.2; y <= cy + r * 1.2; y += step) {
+          sCtx.beginPath();
+          for (let x = cx - r; x <= cx + r; x += 8) {
+            const dx = (x - cx) / r;
+            const dy = (y - cy) / r;
+            const curve = Math.cos(dx * 1.4) * 12 * dy;
+            if (x === cx - r) sCtx.moveTo(x, y + curve);
+            else sCtx.lineTo(x, y + curve);
+          }
+          sCtx.stroke();
+        }
+
+        for (let x = cx - r; x <= cx + r; x += step) {
+          sCtx.beginPath();
+          for (let y = cy - r * 1.2; y <= cy + r * 1.2; y += 8) {
+            const dx = (x - cx) / r;
+            const dy = (y - cy) / r;
+            const pinch = dx * (dy > 0 ? dy * 28 : 0);
+            if (y === cy - r * 1.2) sCtx.moveTo(x - pinch, y);
+            else sCtx.lineTo(x - pinch, y);
+          }
+          sCtx.stroke();
+        }
+
+        sCtx.strokeStyle = dark ? '#FB7185' : '#E11D48';
+        sCtx.lineWidth = 1.4;
+        [-0.34, 0.34].forEach(side => {
+          sCtx.beginPath();
+          sCtx.ellipse(cx + r * side, cy - r * 0.15, r * 0.16, r * 0.08 * emo.eyeScale, 0, 0, Math.PI * 2);
+          sCtx.stroke();
+        });
+        sCtx.beginPath();
+        sCtx.moveTo(cx - r * 0.22, cy + r * 0.55);
+        sCtx.quadraticCurveTo(cx, cy + r * 0.55 + emo.mouthCurve, cx + r * 0.22, cy + r * 0.55);
+        sCtx.stroke();
+
+        sCtx.restore();
+        return;
+      }
+
+      [-0.85, 0.85].forEach(side => {
+        const earX = cx + r * side;
+        const earY = cy + r * 0.02;
+        const earGrad = sCtx.createRadialGradient(earX, earY, 2, earX, earY, r * 0.22);
+        if (currentShaderMode === 'clay') {
+          earGrad.addColorStop(0, '#D1D5DB');
+          earGrad.addColorStop(1, '#6B7280');
+        } else if (currentShaderMode === 'sss') {
+          earGrad.addColorStop(0, '#FB7185');
+          earGrad.addColorStop(1, '#9F1239');
+        } else {
+          earGrad.addColorStop(0, '#F39A86');
+          earGrad.addColorStop(1, '#9E5849');
+        }
+        sCtx.fillStyle = earGrad;
+        sCtx.beginPath();
+        sCtx.ellipse(earX, earY, r * 0.11, r * 0.25, side * 0.1, 0, Math.PI * 2);
+        sCtx.fill();
+      });
+
+      drawHeadSilhouette();
+      const faceGrad = sCtx.createRadialGradient(lightX, lightY, r * 0.1, cx, cy, r * 1.35);
+
+      if (currentShaderMode === 'clay') {
+        faceGrad.addColorStop(0, '#E5E7EB');
+        faceGrad.addColorStop(0.55, '#9CA3AF');
+        faceGrad.addColorStop(1, '#4B5563');
+      } else if (currentShaderMode === 'sss') {
+        faceGrad.addColorStop(0, '#FDA4AF');
+        faceGrad.addColorStop(0.45, '#F43F5E');
+        faceGrad.addColorStop(0.85, '#9F1239');
+        faceGrad.addColorStop(1, '#4C0519');
+      } else {
+        faceGrad.addColorStop(0, '#FFE0D2');
+        faceGrad.addColorStop(0.45, '#E09B82');
+        faceGrad.addColorStop(0.82, '#8F5040');
+        faceGrad.addColorStop(1, '#3D1E18');
+      }
+
+      sCtx.fillStyle = faceGrad;
+      sCtx.fill();
+      sCtx.clip();
+
+      if (currentShaderMode === 'sss' || currentShaderMode === 'pbr') {
+        const sssAlpha = currentShaderMode === 'sss' ? 0.55 : 0.22;
+        const cheekGrad = sCtx.createRadialGradient(cx, cy + r * 0.18, 5, cx, cy + r * 0.18, r * 0.65);
+        cheekGrad.addColorStop(0, `rgba(244, 63, 94, ${sssAlpha})`);
+        cheekGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        sCtx.fillStyle = cheekGrad;
+        sCtx.fillRect(cx - r, cy - r, r * 2, r * 2.4);
+      }
+
+      if (poreStrength > 0.05 && currentShaderMode !== 'sss') {
+        const poreCount = Math.floor(poreStrength * 900);
+        sCtx.fillStyle = currentShaderMode === 'clay'
+          ? 'rgba(31, 41, 55, 0.16)'
+          : 'rgba(80, 30, 20, 0.14)';
+        for (let i = 0; i < poreCount; i++) {
+          const px = cx + Math.sin(i * 12.9898) * r * 0.75;
+          const py = cy + Math.cos(i * 78.233) * r * 0.9;
+          sCtx.fillRect(px, py, 1.4, 1.4);
+        }
+      }
+
+      [-0.34, 0.34].forEach(side => {
+        const bx = cx + r * side;
+        const by = cy - r * 0.32 + emo.browLift;
+        sCtx.strokeStyle = currentShaderMode === 'clay' ? '#4B5563' : '#4A2520';
+        sCtx.lineWidth = 3.2;
+        sCtx.lineCap = 'round';
+        sCtx.beginPath();
+        sCtx.moveTo(bx - r * 0.15, by + side * emo.browTilt * 28);
+        sCtx.quadraticCurveTo(bx, by - 4, bx + r * 0.15, by - side * emo.browTilt * 28);
+        sCtx.stroke();
+      });
+
+      [-0.34, 0.34].forEach(side => {
+        const eyeX = cx + r * side;
+        const eyeY = cy - r * 0.15;
+        const eyeH = r * 0.075 * emo.eyeScale;
+
+        sCtx.fillStyle = currentShaderMode === 'clay' ? '#D1D5DB' : (currentShaderMode === 'sss' ? '#FFE4E6' : '#FFFFFF');
+        sCtx.beginPath();
+        sCtx.ellipse(eyeX, eyeY, r * 0.15, eyeH, 0, 0, Math.PI * 2);
+        sCtx.fill();
+
+        if (currentShaderMode === 'pbr') {
+          const pupilOffsetX = Math.sin(angleRad) * 3;
+          sCtx.fillStyle = '#DB2777';
+          sCtx.beginPath();
+          sCtx.arc(eyeX + pupilOffsetX, eyeY, r * 0.058, 0, Math.PI * 2);
+          sCtx.fill();
+
+          sCtx.fillStyle = '#180B12';
+          sCtx.beginPath();
+          sCtx.arc(eyeX + pupilOffsetX, eyeY, r * 0.028, 0, Math.PI * 2);
+          sCtx.fill();
+
+          sCtx.fillStyle = '#FFFFFF';
+          sCtx.beginPath();
+          sCtx.arc(eyeX + pupilOffsetX + Math.sin(angleRad) * 3 + 2, eyeY - 3, 2.4, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+      });
+
+      const my = cy + r * 0.55;
+      sCtx.strokeStyle = currentShaderMode === 'clay' ? '#6B7280' : '#9F2B47';
+      sCtx.fillStyle = currentShaderMode === 'clay' ? '#9CA3AF' : (currentShaderMode === 'sss' ? '#FB7185' : '#D95B72');
+      sCtx.lineWidth = 3;
+      sCtx.lineCap = 'round';
+      sCtx.beginPath();
+      sCtx.moveTo(cx - r * 0.22, my);
+      sCtx.quadraticCurveTo(cx, my + emo.mouthCurve, cx + r * 0.22, my);
+      if (emo.mouthOpen > 0) {
+        sCtx.quadraticCurveTo(cx, my + emo.mouthCurve + emo.mouthOpen * 1.4, cx - r * 0.22, my);
+        sCtx.fill();
+      }
+      sCtx.stroke();
+
+      sCtx.restore();
+    }
+
+    setTimeout(resizeShaderCanvas, 50);
+
+    // Еволюція графіки
+    const erasData = {
+      '2004': {
+        badge: '2004 • ~3,500 TRIS',
+        title: 'Епоха низькополігональних моделей',
+        description: 'Моделі персонажів містили лише кілька тисяч трикутників. Дрібні деталі (очі, зморшки, пасма волосся) малювалися прямо на текстурах низької роздільної здатності, а освітлення було переважно «запеченим».',
+        specs: [
+          { label: 'Полігонів на голову', val: '3,000 – 5,000 tris' },
+          { label: 'Текстури', val: '512×512 px (Diffuse)' },
+          { label: 'Шейдери', val: 'Базове освітлення Фонга' },
+          { label: 'Волосся', val: 'Полігональні «шапки» та блоки' }
+        ]
+      },
+      '2015': {
+        badge: '2015 • ~45,000 TRIS',
+        title: 'PBR-матеріали та масовий Motion Capture',
+        description: 'Поява фізично коректного рендерингу (PBR) дозволила точно описувати шорсткість та відблиски шкіри. Карти нормалей додали рельєфу, а волосся почали збирати з напівпрозорих полігональних карт.',
+        specs: [
+          { label: 'Полігонів на голову', val: '40,000 – 65,000 tris' },
+          { label: 'Текстури', val: '2048×2048 px + Normal Maps' },
+          { label: 'Шейдери', val: 'Screen-Space SSS + PBR' },
+          { label: 'Волосся', val: 'Альфа-карти та базові симуляції' }
+        ]
+      },
+      '2026': {
+        badge: '2026 • 150,000+ TRIS',
+        title: 'Nanite, Path Tracing та 4D-сканування',
+        description: 'Сучасні рушії використовують віртуальну мікрополігональну геометрію, трасування променів у реальному часі, 4D-скани акторів та симуляцію десятків тисяч окремих волосин.',
+        specs: [
+          { label: 'Полігонів на голову', val: '150,000+ tris / Nanite' },
+          { label: 'Текстури', val: '8K UDIM + динамічні зморшки' },
+          { label: 'Шейдери', val: 'Path-Traced SSS + Marschner' },
+          { label: 'Волосся', val: '100,000+ окремих пасм (Groom)' }
+        ]
+      }
+    };
+
+    const eraCanvas = document.getElementById('era-canvas');
+    const eCtx = eraCanvas.getContext('2d');
+    const eraDetails = document.getElementById('era-details');
+    const eraBadge = document.getElementById('era-badge');
+    let currentEra = '2026';
+
+    function renderEraCanvas(era) {
+      currentEra = era;
+      const info = erasData[era];
+      eraBadge.textContent = info.badge;
+
+      eraDetails.innerHTML = `
+        <div>
+          <h3 class="font-display text-2xl sm:text-3xl font-bold mb-3">${info.title}</h3>
+          <p class="muted-text text-sm sm:text-base leading-relaxed">${info.description}</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          ${info.specs.map(s => `
+            <div class="p-3.5 rounded-xl canvas-box">
+              <div class="text-[11px] font-mono muted-text uppercase">${s.label}</div>
+              <div class="font-mono text-sm font-bold text-pink-600 dark:text-pink-400 mt-0.5">${s.val}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      const rect = eraCanvas.parentElement.getBoundingClientRect();
+      eraCanvas.width = rect.width * window.devicePixelRatio;
+      eraCanvas.height = rect.height * window.devicePixelRatio;
+      eCtx.setTransform(1, 0, 0, 1, 0, 0);
+      eCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+      const w = rect.width;
+      const h = rect.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = Math.min(w, h) * 0.34;
+      const dark = isDarkMode();
+
+      eCtx.clearRect(0, 0, w, h);
+
+      const segments = era === '2004' ? 8 : (era === '2015' ? 18 : 48);
+      const rings = era === '2004' ? 6 : (era === '2015' ? 14 : 36);
+
+      for (let i = 0; i < rings; i++) {
+        const phi1 = (i / rings) * Math.PI;
+        const phi2 = ((i + 1) / rings) * Math.PI;
+
+        for (let j = 0; j < segments; j++) {
+          const theta1 = (j / segments) * Math.PI * 2;
+          const theta2 = ((j + 1) / segments) * Math.PI * 2;
+
+          if (Math.sin(theta1) < -0.1 && Math.sin(theta2) < -0.1) continue;
+
+          const p1 = { x: cx + r * 0.85 * Math.sin(phi1) * Math.cos(theta1), y: cy - r * 1.08 * Math.cos(phi1) };
+          const p2 = { x: cx + r * 0.85 * Math.sin(phi1) * Math.cos(theta2), y: cy - r * 1.08 * Math.cos(phi1) };
+          const p3 = { x: cx + r * 0.85 * Math.sin(phi2) * Math.cos(theta2), y: cy - r * 1.08 * Math.cos(phi2) };
+          const p4 = { x: cx + r * 0.85 * Math.sin(phi2) * Math.cos(theta1), y: cy - r * 1.08 * Math.cos(phi2) };
+
+          const lightFactor = Math.max(0.15, Math.sin(phi1) * Math.sin(theta1) * 0.75 + 0.35);
+          const lum = Math.floor(lightFactor * (dark ? 48 : 66) + (dark ? 12 : 22));
+
+          eCtx.fillStyle = `hsl(334, ${era === '2004' ? '45%' : '78%'}, ${lum}%)`;
+          eCtx.beginPath();
+          eCtx.moveTo(p1.x, p1.y);
+          eCtx.lineTo(p2.x, p2.y);
+          eCtx.lineTo(p3.x, p3.y);
+          eCtx.lineTo(p4.x, p4.y);
+          eCtx.closePath();
+          eCtx.fill();
+
+          if (era !== '2026') {
+            eCtx.strokeStyle = dark ? 'rgba(244, 114, 182, 0.45)' : 'rgba(219, 39, 119, 0.45)';
+            eCtx.lineWidth = era === '2004' ? 1.2 : 0.6;
+            eCtx.stroke();
+          }
+        }
+      }
+    }
+
+    document.querySelectorAll('.era-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.era-btn').forEach(b => {
+          b.classList.remove('active', 'bg-pink-500/20', 'text-pink-700', 'dark:text-pink-300', 'border', 'border-pink-500/40');
+          b.classList.add('muted-text');
+        });
+        btn.classList.add('active', 'bg-pink-500/20', 'text-pink-700', 'dark:text-pink-300', 'border', 'border-pink-500/40');
+        btn.classList.remove('muted-text');
+        renderEraCanvas(btn.getAttribute('data-era'));
+      });
+    });
+
+    setTimeout(() => renderEraCanvas('2026'), 80);
+
+    // Моторошна долина
+    const valleyNotes = [
+      '<span class="text-pink-600 dark:text-pink-400 font-bold block mb-1">СТИЛІЗОВАНИЙ 3D (~25% схожості):</span>Глядач одразу сприймає образ як умовність — висока симпатія та чіткі емоції.',
+      '<span class="text-pink-600 dark:text-pink-400 font-bold block mb-1">PIXAR / АНІМАЦІЯ (~60% схожості):</span>Гармонійні пропорції та виразна міміка викликають сильний емоційний відгук.',
+      '<span class="text-rose-600 dark:text-rose-400 font-bold block mb-1">«СКЛЯНИЙ ПОГЛЯД» (~85% схожості):</span>Майже реалістичне обличчя з нерухомими очима чи неприродною мімікою викликає тривогу.',
+      '<span class="text-fuchsia-600 dark:text-pink-400 font-bold block mb-1">NEXT-GEN AAA (2026):</span>4D-сканування, мікрорухи зіниць і реалістичний SSS дозволяють успішно подолати долину.'
+    ];
+
+    const valleyInfoBox = document.getElementById('valley-info-box');
+    document.querySelectorAll('.valley-point').forEach(pt => {
+      pt.addEventListener('click', () => {
+        const idx = parseInt(pt.getAttribute('data-idx'), 10);
+        valleyInfoBox.innerHTML = valleyNotes[idx];
+      });
+      pt.addEventListener('mouseenter', () => {
+        const idx = parseInt(pt.getAttribute('data-idx'), 10);
+        valleyInfoBox.innerHTML = valleyNotes[idx];
+      });
+    });
+
+    // Інтерактивний перегляд прикладів за кліком
+    const casesData = {
+      hellblade: {
+        badge: '2017 / 2024 • NINJA THEORY • UNREAL ENGINE 5',
+        title: "Senua's Saga: Hellblade II",
+        simTag: 'SIMULATION: 4D FACIAL MARKERS & MUSCLE WRINKLE MAP',
+        desc: 'Під час зйомок Сенуї міміка акторки знімалася в 4D-режимі з високою частотою кадрів. На візуалізації видно, як ключові точки міміки синхронно деформують сітку та активують локальні зморшки.',
+        highlights: [
+          { k: 'М\'язові вузли', v: '42 активні маркери' },
+          { k: 'Зморшки', v: 'Динамічна карта' },
+          { k: 'Рендер', v: 'Real-Time Path Tracing' }
+        ]
+      },
+      tlou2: {
+        badge: '2020 • NAUGHTY DOG • PROPRIETARY ENGINE',
+        title: 'The Last of Us Part II',
+        simTag: 'SIMULATION: HEMOGLOBIN SSS & TEAR FILM REFRACTION',
+        desc: 'Коли персонаж переживає стрес або тривогу, кров приливає до щік і брів, а сльоза на рогівці заломлює світло. Нижче показано пульсацію підповерхневого кровотоку та відблиск слізної плівки.',
+        highlights: [
+          { k: 'Кровотік', v: 'Динамічний SSS-пульс' },
+          { k: 'Очі', v: 'Волога рогівка + ірис' },
+          { k: 'Мікроемоції', v: 'Асиметрія повік і губ' }
+        ]
+      },
+      cyberpunk: {
+        badge: '2020 • CD PROJEKT RED • JALI PHONETIC SYSTEM',
+        title: 'Cyberpunk 2077 (Технологія JALI)',
+        simTag: 'SIMULATION: PHONEME LIP-SYNC WAVEFORM (11 LANGS)',
+        desc: 'Система JALI аналізує фонетику мовлення та автоматично будує рухи щелепи, губ і брів. Візуалізація показує хвильову артикуляцію голосних і приголосних у реальному часі.',
+        highlights: [
+          { k: 'Фонеми', v: 'Автоматичний Lip-Sync' },
+          { k: 'Локалізація', v: '11 мов без ручного ригу' },
+          { k: 'Швидкість', v: 'Десятки годин діалогів' }
+        ]
+      },
+      metahuman: {
+        badge: '2021–2026 • EPIC GAMES • METAHUMAN & LIVE LINK',
+        title: 'Екосистема MetaHuman та Live Link',
+        simTag: 'SIMULATION: LOD MESH + 100K STRAND GROOM',
+        desc: 'MetaHuman поєднує скелетний/FACS-ригінг, фізичні пасма волосся (Groom) та миттєву передачу міміки з камери. На прев’ю показано рух фізичних пасм і трекінг контрольних точок обличчя.',
+        highlights: [
+          { k: 'Волосся', v: '100K+ пасм Groom' },
+          { k: 'Масштабування', v: '8 рівнів LOD' },
+          { k: 'Захоплення', v: 'Live Link Face (iOS/Cam)' }
+        ]
+      }
+    };
+
+    const caseModal = document.getElementById('case-modal');
+    const closeCaseModalBtn = document.getElementById('close-case-modal');
+    const modalCaseBadge = document.getElementById('modal-case-badge');
+    const modalCaseTitle = document.getElementById('modal-case-title');
+    const modalCaseSimTag = document.getElementById('modal-case-sim-tag');
+    const modalCaseDesc = document.getElementById('modal-case-desc');
+    const modalCaseHighlights = document.getElementById('modal-case-highlights');
+    const previewCanvas = document.getElementById('case-preview-canvas');
+    const pCtx = previewCanvas.getContext('2d');
+
+    let activeCaseKey = null;
+    let previewAnimId = null;
+    let previewTime = 0;
+
+    function resizePreviewCanvas() {
+      const rect = previewCanvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      previewCanvas.width = rect.width * window.devicePixelRatio;
+      previewCanvas.height = rect.height * window.devicePixelRatio;
+      pCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+
+    function drawCasePreview() {
+      if (!activeCaseKey) return;
+      previewTime += 0.03;
+
+      const w = previewCanvas.width / window.devicePixelRatio;
+      const h = previewCanvas.height / window.devicePixelRatio;
+      const cx = w / 2;
+      const cy = h / 2;
+      const dark = isDarkMode();
+
+      pCtx.clearRect(0, 0, w, h);
+      pCtx.fillStyle = dark ? '#1A0A13' : '#FFF0F5';
+      pCtx.fillRect(0, 0, w, h);
+
+      if (activeCaseKey === 'hellblade') {
+        const pulse = Math.sin(previewTime * 2.2);
+        const rx = Math.min(w, h) * 0.24;
+        const ry = Math.min(w, h) * 0.32;
+
+        pCtx.strokeStyle = dark ? 'rgba(244,114,182,0.55)' : 'rgba(219,39,119,0.5)';
+        pCtx.lineWidth = 1.2;
+        for (let rStep = -4; rStep <= 4; rStep++) {
+          pCtx.beginPath();
+          for (let a = -Math.PI * 0.45; a <= Math.PI * 0.45; a += 0.1) {
+            const warp = 1 + pulse * 0.05 * Math.cos(a * 3);
+            const x = cx + Math.sin(a) * (rx + rStep * 14) * warp;
+            const y = cy + Math.cos(a) * ry * 0.7 + rStep * 12;
+            if (a === -Math.PI * 0.45) pCtx.moveTo(x, y);
+            else pCtx.lineTo(x, y);
+          }
+          pCtx.stroke();
+        }
+
+        const pts = [
+          [-45, -35], [45, -35], [-75, -10], [75, -10],
+          [0, 10], [-35, 55], [35, 55], [0, 75]
+        ];
+        pts.forEach(([mx, my], idx) => {
+          const dx = Math.cos(previewTime * 2.2 + idx) * 5;
+          const dy = Math.sin(previewTime * 2.2 + idx) * 5;
+          pCtx.fillStyle = '#F43F5E';
+          pCtx.beginPath();
+          pCtx.arc(cx + mx + dx, cy + my + dy, 4.5, 0, Math.PI * 2);
+          pCtx.fill();
+        });
+      } else if (activeCaseKey === 'tlou2') {
+        const bloodPulse = 0.35 + 0.25 * Math.sin(previewTime * 2.5);
+        const r = Math.min(w, h) * 0.26;
+
+        const sssGrad = pCtx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.2);
+        sssGrad.addColorStop(0, `rgba(244, 63, 94, ${bloodPulse + 0.2})`);
+        sssGrad.addColorStop(0.65, `rgba(225, 29, 72, ${bloodPulse * 0.7})`);
+        sssGrad.addColorStop(1, 'rgba(225, 29, 72, 0)');
+        pCtx.fillStyle = sssGrad;
+        pCtx.beginPath();
+        pCtx.arc(cx, cy, r * 1.2, 0, Math.PI * 2);
+        pCtx.fill();
+
+        [-r * 0.42, r * 0.42].forEach(ex => {
+          pCtx.fillStyle = '#FFFFFF';
+          pCtx.beginPath();
+          pCtx.ellipse(cx + ex, cy - 10, r * 0.22, r * 0.12, 0, 0, Math.PI * 2);
+          pCtx.fill();
+
+          pCtx.fillStyle = '#DB2777';
+          pCtx.beginPath();
+          pCtx.arc(cx + ex, cy - 10, r * 0.08, 0, Math.PI * 2);
+          pCtx.fill();
+
+          const tearY = cy - 10 + ((previewTime * 28) % 36);
+          pCtx.fillStyle = 'rgba(244, 114, 182, 0.85)';
+          pCtx.beginPath();
+          pCtx.arc(cx + ex + r * 0.12, tearY, 3, 0, Math.PI * 2);
+          pCtx.fill();
+        });
+      } else if (activeCaseKey === 'cyberpunk') {
+        const barCount = 34;
+        const totalW = Math.min(w * 0.78, 460);
+        const startX = cx - totalW / 2;
+        const stepX = totalW / barCount;
+
+        for (let i = 0; i < barCount; i++) {
+          const amp = (0.3 + 0.7 * Math.abs(Math.sin(previewTime * 4.2 + i * 0.45))) * (h * 0.28);
+          const bx = startX + i * stepX;
+          pCtx.fillStyle = i % 2 === 0 ? '#DB2777' : '#F43F5E';
+          pCtx.beginPath();
+          pCtx.roundRect(bx, cy - amp, Math.max(4, stepX - 4), amp * 2, 4);
+          pCtx.fill();
+        }
+      } else if (activeCaseKey === 'metahuman') {
+        const strands = 36;
+        for (let i = 0; i < strands; i++) {
+          const t = i / (strands - 1) - 0.5;
+          const startX = cx + t * Math.min(w * 0.45, 180);
+          const startY = cy - Math.min(h * 0.28, 85);
+          const sway = Math.sin(previewTime * 2.6 + i * 0.22) * 26;
+
+          pCtx.strokeStyle = i % 3 === 0 ? '#FB7185' : (dark ? '#F472B6' : '#DB2777');
+          pCtx.lineWidth = 1.6;
+          pCtx.beginPath();
+          pCtx.moveTo(startX, startY);
+          pCtx.bezierCurveTo(
+            startX + sway * 0.4,
+            startY + 45,
+            startX + sway,
+            startY + 95,
+            startX + sway * 1.25,
+            startY + 145
+          );
+          pCtx.stroke();
+        }
+      }
+
+      previewAnimId = requestAnimationFrame(drawCasePreview);
+    }
+
+    function openCaseModal(key) {
+      const data = casesData[key];
+      if (!data) return;
+
+      activeCaseKey = key;
+      modalCaseBadge.textContent = data.badge;
+      modalCaseTitle.textContent = data.title;
+      modalCaseSimTag.textContent = data.simTag;
+      modalCaseDesc.textContent = data.desc;
+      modalCaseHighlights.innerHTML = data.highlights.map(item => `
+        <div class="p-3 rounded-xl canvas-box">
+          <span class="muted-text block">${item.k}</span>
+          <span class="text-pink-600 dark:text-pink-400 font-bold">${item.v}</span>
+        </div>
+      `).join('');
+
+      caseModal.classList.remove('hidden');
+      caseModal.classList.add('flex');
+
+      setTimeout(() => {
+        resizePreviewCanvas();
+        if (previewAnimId) cancelAnimationFrame(previewAnimId);
+        drawCasePreview();
+      }, 30);
+    }
+
+    function closeCaseModal() {
+      activeCaseKey = null;
+      if (previewAnimId) cancelAnimationFrame(previewAnimId);
+      caseModal.classList.add('hidden');
+      caseModal.classList.remove('flex');
+    }
+
+    document.querySelectorAll('.case-card-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openCaseModal(btn.getAttribute('data-case'));
+      });
+    });
+
+    closeCaseModalBtn.addEventListener('click', closeCaseModal);
+    caseModal.addEventListener('click', (e) => {
+      if (e.target === caseModal) closeCaseModal();
+    });
+    window.addEventListener('resize', () => {
+      if (activeCaseKey) resizePreviewCanvas();
+    });
+  </script>
+</body>
+</html>
