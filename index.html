@@ -269,6 +269,7 @@
 
     /* 3. Слайдер До / Після */
     .compare-box {
+      --pos: 50%;
       position: relative;
       width: 100%;
       max-width: 820px;
@@ -278,36 +279,46 @@
       border-radius: 18px;
       user-select: none;
       cursor: ew-resize;
+      touch-action: none;
     }
 
     .compare-layer {
-      position: relative;
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
     }
 
-    .compare-overlay {
+    .compare-after {
+      z-index: 1;
+    }
+
+    .compare-before {
+      z-index: 2;
+      clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+    }
+
+    .compare-divider {
       position: absolute;
       top: 0;
-      left: 0;
-      width: 50%;
-      height: 100%;
-      overflow: hidden;
-      border-right: 3px solid #EC4899;
-    }
-
-    .compare-overlay .compare-layer {
-      width: 820px;
-      max-width: none;
+      bottom: 0;
+      left: var(--pos);
+      width: 3px;
+      background: #EC4899;
+      transform: translateX(-50%);
+      z-index: 3;
+      pointer-events: none;
     }
 
     .compare-slider {
       position: absolute;
       top: 50%;
-      left: 50%;
+      left: var(--pos);
       transform: translate(-50%, -50%);
       width: 44px;
       height: 44px;
@@ -319,6 +330,7 @@
       justify-content: center;
       font-weight: 700;
       pointer-events: none;
+      z-index: 4;
       box-shadow: 0 6px 18px rgba(236, 72, 153, 0.4);
     }
 
@@ -353,9 +365,6 @@
     }
 
     @media (max-width: 860px) {
-      .compare-overlay .compare-layer {
-        width: calc(100vw - 2rem);
-      }
       .compare-box {
         height: 290px;
       }
@@ -953,7 +962,7 @@
     </div>
   </section>
 
-  <!-- 9. Додаткові анімації, шкали та слайдер До / Після -->
+  <!-- 9. Додаткові анімації, шкали, слайдер До / Після та Джерела -->
   <section id="scan-anim" class="py-16 lg:py-24 relative z-10 reveal">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
       <div>
@@ -993,7 +1002,7 @@
         <p class="text-sm muted-text">Потягніть повзунок ліворуч або праворуч, щоб порівняти каркас/сітку та фінальний вигляд.</p>
 
         <div class="compare-box canvas-box" id="compareBox">
-          <div class="compare-layer">
+          <div class="compare-layer compare-after">
             <div class="text-center space-y-2 px-4">
               <span class="px-3 py-1 rounded-full bg-pink-500/15 font-mono text-xs text-pink-700 dark:text-pink-300 font-bold">ПІСЛЯ • FINAL PBR + SSS</span>
               <div class="font-display text-2xl sm:text-3xl font-bold">Фінальний рендер</div>
@@ -1001,21 +1010,20 @@
             </div>
           </div>
 
-          <div class="compare-overlay" id="compareOverlay">
-            <div class="compare-layer">
-              <div class="text-center space-y-2 px-4">
-                <span class="px-3 py-1 rounded-full bg-rose-500/15 font-mono text-xs text-rose-700 dark:text-rose-300 font-bold">ДО • WIREFRAME / BASE MESH</span>
-                <div class="font-display text-2xl sm:text-3xl font-bold">Базова 3D-сітка</div>
-                <p class="text-xs sm:text-sm muted-text max-w-md">Полігональний каркас і топологія до накладання текстур та світла.</p>
-              </div>
+          <div class="compare-layer compare-before canvas-box">
+            <div class="text-center space-y-2 px-4">
+              <span class="px-3 py-1 rounded-full bg-rose-500/15 font-mono text-xs text-rose-700 dark:text-rose-300 font-bold">ДО • WIREFRAME / BASE MESH</span>
+              <div class="font-display text-2xl sm:text-3xl font-bold">Базова 3D-сітка</div>
+              <p class="text-xs sm:text-sm muted-text max-w-md">Полігональний каркас і топологія до накладання текстур та світла.</p>
             </div>
           </div>
 
+          <div class="compare-divider"></div>
           <div class="compare-slider" id="compareSlider">↔</div>
         </div>
       </div>
 
-      <!-- 10. Джерела та матеріали (єдиний шрифт зі сторінкою) -->
+      <!-- Джерела та матеріали -->
       <div id="sources" class="glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-pink-500/15">
           <h2 class="font-display text-2xl sm:text-3xl font-bold">Джерела та матеріали</h2>
@@ -1075,7 +1083,7 @@
     </div>
   </div>
 
-  <!-- 11. Підвал в самому кінці сторінки -->
+  <!-- Підвал в самому кінці сторінки -->
   <footer class="border-t border-pink-500/15 py-12 glass-panel mt-12 relative z-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono muted-text">
       <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
@@ -1101,7 +1109,6 @@
   </a>
 
   <script>
-    // Постійно рухомі маркери MoCap по екрану
     const mocapLayer = document.getElementById('mocap-layer');
     const dots = [];
     const DOT_COUNT = 10;
@@ -1135,7 +1142,6 @@
     }
     updateMocapDots();
 
-    // Прогрес прокрутки та кнопка «Вгору»
     const progressBar = document.getElementById('scroll-progress');
     const floatingTopBtn = document.getElementById('floating-top-btn');
 
@@ -1153,7 +1159,6 @@
       }
     });
 
-    // Друкарський ефект заголовків
     function typeElement(el) {
       if (el.dataset.typed === 'true') return;
       el.dataset.typed = 'true';
@@ -1194,7 +1199,6 @@
       }
     });
 
-    // Темна / світла тема
     const htmlEl = document.documentElement;
     const themeToggleBtn = document.getElementById('theme-toggle');
     const themeIcon = document.getElementById('theme-icon');
@@ -1223,7 +1227,6 @@
 
     updateThemeUI();
 
-    // Мобільне меню
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
     mobileMenuBtn.addEventListener('click', () => {
@@ -1233,7 +1236,6 @@
       link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
     });
 
-    // Плавна поява секцій
     const revealObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -1244,7 +1246,6 @@
 
     document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
-    // Постійно рухома 3D-сітка в Hero
     const heroCanvas = document.getElementById('hero-canvas');
     const hCtx = heroCanvas.getContext('2d');
     const heroCoords = document.getElementById('hero-coords');
@@ -1397,7 +1398,6 @@
     }
     animateHero();
 
-    // Підпункти Pipeline
     const pipelineSteps = [
       {
         step: '01',
@@ -1531,7 +1531,6 @@
 
     renderPipeline();
 
-    // Симулятор шейдерів та міміки FACS
     const shaderCanvas = document.getElementById('shader-canvas');
     const sCtx = shaderCanvas.getContext('2d');
     const lightAngleInput = document.getElementById('light-angle');
@@ -1837,7 +1836,6 @@
 
     setTimeout(resizeShaderCanvas, 50);
 
-    // Еволюція графіки
     const erasData = {
       '2004': {
         badge: '2004 • ~3,500 TRIS',
@@ -1968,7 +1966,6 @@
 
     setTimeout(() => renderEraCanvas('2026'), 80);
 
-    // Моторошна долина
     const valleyNotes = [
       '<span class="text-pink-600 dark:text-pink-400 font-bold block mb-1">СТИЛІЗОВАНИЙ 3D (~25% схожості):</span>Глядач одразу сприймає образ як умовність — висока симпатія та чіткі емоції.',
       '<span class="text-pink-600 dark:text-pink-400 font-bold block mb-1">PIXAR / АНІМАЦІЯ (~60% схожості):</span>Гармонійні пропорції та виразна міміка викликають сильний емоційний відгук.',
@@ -1988,7 +1985,6 @@
       });
     });
 
-    // Інтерактивний перегляд прикладів за кліком
     const casesData = {
       hellblade: {
         badge: '2017 / 2024 • NINJA THEORY • UNREAL ENGINE 5',
@@ -2218,76 +2214,69 @@
     caseModal.addEventListener('click', (e) => {
       if (e.target === caseModal) closeCaseModal();
     });
-    window.addEventListener('resize', () => {
-      if (activeCaseKey) resizePreviewCanvas();
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !caseModal.classList.contains('hidden')) {
+        closeCaseModal();
+      }
     });
 
-    // Анімовані шкали при прокрутці
-    const pipelineBox = document.getElementById('pipelineBox');
-    if (pipelineBox) {
+    // Анімація заповнення шкал етапів при появі на екрані
+    const pipeBox = document.getElementById('pipelineBox');
+    if (pipeBox) {
       const pipeObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
-            entry.target.querySelectorAll('.pipe-item').forEach(item => {
+            pipeBox.querySelectorAll('.pipe-item').forEach(item => {
+              const pct = item.getAttribute('data-percent') || '0';
               const fill = item.querySelector('.pipe-fill');
-              const pct = item.getAttribute('data-percent');
-              fill.style.width = pct + '%';
+              if (fill) fill.style.width = pct + '%';
             });
             pipeObserver.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.3 });
-      pipeObserver.observe(pipelineBox);
+      }, { threshold: 0.25 });
+      pipeObserver.observe(pipeBox);
     }
 
-    // Слайдер До / Після
+    // Слайдер порівняння До / Після
     const compareBox = document.getElementById('compareBox');
-    const compareOverlay = document.getElementById('compareOverlay');
-    const compareSlider = document.getElementById('compareSlider');
     let isCompareDragging = false;
 
-    function syncCompareWidth() {
-      if (!compareBox || !compareOverlay) return;
-      const innerLayer = compareOverlay.querySelector('.compare-layer');
-      if (innerLayer) {
-        innerLayer.style.width = compareBox.getBoundingClientRect().width + 'px';
-      }
-    }
-
     function moveCompareSlider(clientX) {
-      if (!compareBox || !compareOverlay || !compareSlider) return;
+      if (!compareBox) return;
       const rect = compareBox.getBoundingClientRect();
       let pos = ((clientX - rect.left) / rect.width) * 100;
       pos = Math.max(0, Math.min(100, pos));
-      compareOverlay.style.width = pos + '%';
-      compareSlider.style.left = pos + '%';
+      compareBox.style.setProperty('--pos', pos.toFixed(2) + '%');
     }
 
     if (compareBox) {
-      syncCompareWidth();
-      window.addEventListener('resize', syncCompareWidth);
-      compareBox.addEventListener('mousedown', (e) => {
+      compareBox.addEventListener('pointerdown', (e) => {
         isCompareDragging = true;
+        compareBox.setPointerCapture(e.pointerId);
         moveCompareSlider(e.clientX);
       });
-      window.addEventListener('mouseup', () => {
-        isCompareDragging = false;
-      });
-      window.addEventListener('mousemove', (e) => {
+      compareBox.addEventListener('pointermove', (e) => {
         if (isCompareDragging) moveCompareSlider(e.clientX);
       });
-      compareBox.addEventListener('touchmove', (e) => {
-        if (e.touches.length > 0) moveCompareSlider(e.touches[0].clientX);
+      compareBox.addEventListener('pointerup', (e) => {
+        isCompareDragging = false;
+        if (compareBox.hasPointerCapture(e.pointerId)) {
+          compareBox.releasePointerCapture(e.pointerId);
+        }
+      });
+      compareBox.addEventListener('pointercancel', () => {
+        isCompareDragging = false;
       });
     }
 
-    // Кнопка режиму 3D-сітки
-    const wireBtn = document.getElementById('wireframeBtn');
-    if (wireBtn) {
-      wireBtn.addEventListener('click', () => {
+    // Кнопка перемикання режиму 3D-сітки
+    const wireframeBtn = document.getElementById('wireframeBtn');
+    if (wireframeBtn) {
+      wireframeBtn.addEventListener('click', () => {
         document.body.classList.toggle('wireframe-mode');
-        wireBtn.textContent = document.body.classList.contains('wireframe-mode')
-          ? '✨ Звичайний вигляд'
+        wireframeBtn.textContent = document.body.classList.contains('wireframe-mode')
+          ? '✨ Звичайний режим'
           : '🧊 Режим 3D-сітки';
       });
     }
